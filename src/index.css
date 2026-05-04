@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --color-primary: #10b981;
+  --color-secondary: #0ea5e9;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+}
