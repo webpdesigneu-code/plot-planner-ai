@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { MapContainer, WMSTileLayer, useMapEvents, Polygon, Polyline, useMap, CircleMarker, Tooltip, SVGOverlay } from 'react-leaflet';
 import * as turf from '@turf/turf';
 import type { PlacedItem } from './App';
+import { getDef } from './ItemDatabase';
 import { PLOT_11, PLOT_13 } from './plots';
 
 interface MapEventsProps {
@@ -53,6 +54,7 @@ interface MapComponentProps {
   onMapClick: (lat: number, lng: number) => void;
   placedItems: PlacedItem[];
   onItemMove: (id: string, lat: number, lng: number) => void;
+  onItemClick?: (id: string) => void;
   measurePoints: [number, number][];
 }
 
@@ -60,6 +62,7 @@ export default function MapComponent({
   onMapClick, 
   placedItems,
   onItemMove,
+  onItemClick,
   measurePoints
 }: MapComponentProps) {
   
@@ -130,14 +133,10 @@ export default function MapComponent({
   const DraggableImage = ({ item, bounds }: { item: PlacedItem, bounds: [[number, number], [number, number]] }) => {
     const map = useMap();
     
-    let imageUrl = '';
-    switch (item.type) {
-      case 'cottage': imageUrl = '/assets/cottage.png'; break;
-      case 'sauna': imageUrl = '/assets/sauna.png'; break;
-      case 'jacuzzi': imageUrl = '/assets/jacuzzi.png'; break;
-      case 'bush': imageUrl = '/assets/bush.png'; break;
-    }
+    const def = getDef(item.type);
+    if (!def) return null;
 
+    // SVG element
     return (
       <SVGOverlay 
         bounds={bounds}
@@ -145,14 +144,35 @@ export default function MapComponent({
         className={`${item.id === draggingId ? 'cursor-grabbing opacity-80' : 'cursor-grab shadow-xl'} pointer-events-auto`}
         eventHandlers={{
           mousedown: (e) => {
-            // Zablokuj propagację, aby podwójnie nie łapać na SVG i mapie
             e.originalEvent.stopPropagation();
             map.dragging.disable();
             setDraggingId(item.id);
+          },
+          click: (e) => {
+            e.originalEvent.stopPropagation();
+            if (onItemClick) onItemClick(item.id);
           }
         }}
       >
-        <image href={imageUrl} width="100%" height="100%" preserveAspectRatio="none" />
+        <g style={{ transformOrigin: 'center', transform: `rotate(${item.rotation || 0}deg)`, transition: 'transform 0.2s ease' }}>
+          {def.imageUrl ? (
+            <image href={def.imageUrl} width="100%" height="100%" preserveAspectRatio="none" />
+          ) : (
+            <g>
+              <rect x="0" y="0" width="100%" height="100%" fill={def.color} opacity="0.8" />
+              <text 
+                x="50%" y="50%" 
+                dominantBaseline="middle" 
+                textAnchor="middle" 
+                fill="white" 
+                fontSize="30%" 
+                fontWeight="bold"
+              >
+                {def.name.substring(0, 3).toUpperCase()}
+              </text>
+            </g>
+          )}
+        </g>
       </SVGOverlay>
     );
   };
